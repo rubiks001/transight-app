@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every animation: Transight</title>
+<meta name="description" content="Play every Transight animation: the logo intro, the twelve things the eye does, and all 27 error and offline pages.">
+<link rel="canonical" href="https://transight.rubiks.website/animations.html">
+<meta property="og:title" content="Every Transight animation">
+<meta property="og:description" content="The logo intro, the twelve things the eye does, and all 27 error and offline pages.">
+<meta property="og:image" content="https://transight.rubiks.website/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="base.css" as="style">
+<link rel="preload" href="site.css" as="style">
+<script>
+// Runs before the page draws, so a dark choice never flashes white. Follows the device until someone chooses.
+const root = document.documentElement, device = matchMedia('(prefers-color-scheme: dark)');
+const chosen = () => { try { return localStorage.getItem('theme'); } catch { return null; } };
+const dark = () => root.dataset.theme === 'dark';
+function set(theme) {
+  root.dataset.theme = theme;
+  for (const b of document.querySelectorAll('.theme')) b.setAttribute('aria-pressed', theme === 'dark');
+}
+set(chosen() ?? (device.matches ? 'dark' : 'light'));
+device.addEventListener('change', () => { if (!chosen()) set(device.matches ? 'dark' : 'light'); });
+
+// Switching makes the whole page blink. The iris leaves the button, the lids close, the colours change while
+// the eye is shut, and the iris lands back in the button as the new sun or moon.
+const SHUT = 0.5, LAST = 1.1, IRIS = { light: '#0a5cff', dark: '#fff' };
+const step = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; };
+const quick = (t, a, b) => 1 - (1 - Math.min(1, Math.max(0, (t - a) / (b - a)))) ** 3;
+let blinking = false;
+function blink(button, next) {
+  blinking = true;
+  // These two purples stand out on white, on Solve Purple and on Night.
+  const el = (name, fill) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); if (fill) e.setAttribute('fill', fill); return e; };
+  const eye = el('svg'), iris = el('circle', IRIS[root.dataset.theme]), top = el('path', '#a78bfa'), bottom = el('path', '#4c1d95');
+  eye.setAttribute('aria-hidden', 'true');
+  eye.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647';
+  eye.append(iris, top, bottom);
+  const draw = (t) => {
+    const w = eye.clientWidth, h = eye.clientHeight, mid = h / 2, r = button.getBoundingClientRect();
+    // The curve runs past both sides, so a wide open eye clears every corner.
+    const lift = 1.8 * h * (t < SHUT ? 1 - step(t, 0.06, 0.44) : step(t, 0.56, LAST));
+    const lid = (y, dir, edge) => `M${-w / 4} ${y}Q${w / 2} ${y + dir * lift} ${w * 1.25} ${y}V${edge}H${-w / 4}Z`;
+    top.setAttribute('d', lid(mid, -1, -1));
+    bottom.setAttribute('d', lid(mid - 1, 1, h + 1));
+    const k = t < SHUT ? quick(t, 0, 0.4) : 1 - step(t, 0.62, LAST - 0.04), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    iris.setAttribute('cx', x + (w / 2 - x) * k);
+    iris.setAttribute('cy', y + (mid - y) * k);
+    iris.setAttribute('r', 11 + (Math.min(w, h) * 0.17 - 11) * k);
+  };
+  const icon = button.firstElementChild;
+  icon.style.visibility = 'hidden';
+  root.append(eye);
+  draw(0);
+  let start;
+  const frame = (now) => {
+    const t = (now - (start ??= now)) / 1000;
+    if (t >= SHUT && root.dataset.theme !== next) { set(next); iris.setAttribute('fill', IRIS[next]); }
+    if (t < LAST) { draw(t); return requestAnimationFrame(frame); }
+    eye.remove();
+    icon.style.visibility = '';
+    blinking = false;
+  };
+  requestAnimationFrame(frame);
+}
+addEventListener('DOMContentLoaded', () => {
+  set(root.dataset.theme);
+  for (const b of document.querySelectorAll('.theme')) b.addEventListener('click', () => {
+    if (blinking) return;
+    const next = dark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', next); } catch {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(next); else blink(b, next);
+  });
+});
+</script>
+<script>
+// The loading eye, a turning one on every reload, and one that sleeps while the internet is gone and wakes when it's back. Runs before the page draws, so it can't wait for eye.js.
+(() => {
+  // The page is on its way to one in another language.
+  if (document.documentElement.hidden) return;
+  const t = (words) => words; // Marks the words that languages/build.py translates.
+  const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = document.createElement('style');
+  // The styles arrive after the eye does, so the page needs its colour already.
+  css.textContent = `:root{background:#fff}:root[data-theme=dark]{background:#160b2e}
+.t{fill:var(--et)}.b{fill:var(--eb)}.i{fill:var(--ei)}.k{fill:none;stroke:var(--ei);stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+#loading,#napping{--bg:#fff;--fg:#1a1033;--et:#7c3aed;--eb:#4c1d95;--ei:#0a5cff;background:var(--bg);color:var(--fg);font:700 1rem/1.4 Manrope,system-ui,sans-serif}
+:root[data-theme=dark] :is(#loading,#napping){--bg:#160b2e;--fg:#fff;--et:#a78bfa;--eb:#7c3aed;--ei:#fff}
+#loading{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .25s}
+#loading svg{width:min(190px,46vw);overflow:visible}#loading.bye{opacity:0;pointer-events:none}
+#napping{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:2147482000;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:12px 20px 12px 14px;border-radius:18px;border:1.5px solid #a78bfa;box-shadow:0 14px 50px #160b2e55;transition:opacity .3s,translate .3s}
+@starting-style{#napping{opacity:0;translate:-50% 30px}}#napping.bye{opacity:0;translate:-50% 30px}
+#napping svg{width:52px;flex:none}#napping small{display:block;font-size:.92rem;font-weight:500}#napping a{color:inherit}`;
+  root.append(css);
+
+  let n = 0;
+  /** An eye in `host`. `pose(t)` gives how open it is, where it looks, its iris, how far it has turned and how much of a tick is drawn. */
+  function eye(host, pose) {
+    const id = `loader${n++}`;
+    host.innerHTML = `<svg viewBox="8 8 184 184" aria-hidden="true"><clipPath id="${id}"><path/></clipPath><path class="t"/><path class="b"/><circle class="i" r="28" clip-path="url(#${id})"/><path class="k" pathLength="1" stroke-dasharray="1 1" d="M76 101L93 118L126 84"/></svg>`;
+    const [clip, top, bottom, tick] = host.querySelectorAll('path'), iris = host.querySelector('circle');
+    const start = performance.now();
+    (function draw(now) {
+      const { h, x = 0, y = 0, size = 28, turn = 0, done = 0 } = pose(Math.max(0, now - start) / 1000), r = (86 * 86 + h * h) / (2 * h);
+      top.setAttribute('d', `M14 100A86 86 0 0 1 186 100A${r} ${r} 0 0 0 14 100Z`);
+      bottom.setAttribute('d', `M14 100A${r} ${r} 0 0 0 186 100A86 86 0 0 1 100 186H26Q14 186 14 174Z`);
+      clip.setAttribute('d', `M14 100A${r} ${r} 0 0 1 186 100A${r} ${r} 0 0 1 14 100Z`);
+      iris.setAttribute('cx', 100 + x);
+      iris.setAttribute('cy', 100 + y);
+      iris.setAttribute('r', size);
+      for (const lid of [top, bottom]) lid.setAttribute('transform', `rotate(${turn} 100 100)`);
+      tick.style.display = done ? '' : 'none';
+      tick.setAttribute('stroke-dashoffset', 1 - done);
+      if (host.isConnected) requestAnimationFrame(draw);
+    })(start);
+  }
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
+  const part = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  /** Follows [time, value] stops. */
+  const along = (t, stops) => stops.reduce((v, [at, to], i) => (i ? v + (to - stops[i - 1][1]) * part(t, stops[i - 1][0], at) : to), 0);
+  /** Shuts, turns once and opens on the new page. */
+  function turning(t) {
+    if (calm) return { h: 44 };
+    t %= 2.4;
+    const open = 1 - part(t, 0.05, 0.3) + part(t, 1.1, 1.45);
+    return { h: 0.02 + 43.98 * open, size: 28 * open, turn: 360 * part(t, 0.25, 1.15) };
+  }
+  /** Reads two lines from left to right, then blinks. */
+  function reading(t) {
+    if (calm) t = 0;
+    t %= 1.6;
+    const line = t < 0.65 ? 0 : 1, k = ease(Math.min(1, Math.max(0, line ? (t - 0.75) / 0.55 : t / 0.65)));
+    const back = t > 0.65 && t < 0.75 ? (t - 0.65) / 0.1 : 1, shut = Math.max(0, 1 - Math.abs(t - 1.45) / 0.12);
+    return { h: 44 - 43 * shut, x: back < 1 ? 30 - 60 * back : -30 + 60 * k, y: line ? 7 : -7 };
+  }
+
+  // ---- Loading ----
+
+  let box, shown, slowly;
+  function load(again) {
+    if (box) return;
+    box = document.createElement('div');
+    box.id = 'loading';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-label', t('Loading'));
+    root.append(box);
+    eye(box, again === true ? turning : reading);
+    const words = document.createElement('span');
+    words.textContent = t('Loading…');
+    box.append(words);
+    slowly = setTimeout(() => { words.textContent = t('Still loading. Your internet looks slow.'); }, 6000);
+    shown = performance.now();
+  }
+  function done(least = 0) {
+    if (!box) return;
+    const it = box;
+    clearTimeout(slowly);
+    setTimeout(() => { it.classList.add('bye'); setTimeout(() => { it.remove(); if (box === it) box = null; }, 260); }, Math.max(0, least - (performance.now() - shown)));
+  }
+  // The first page of a visit plays one whole round, and so does every reload. Other pages only show it when they're slow.
+  let first = false, again = false;
+  try {
+    // The offline page has already woken up and said so.
+    const back = sessionStorage.getItem('back');
+    sessionStorage.removeItem('back');
+    first = !calm && !back && !sessionStorage.getItem('seen');
+    again = !calm && !back && (!!sessionStorage.getItem('again') || performance.getEntriesByType('navigation')[0]?.type === 'reload');
+    sessionStorage.removeItem('again');
+    sessionStorage.setItem('seen', 1);
+  } catch {}
+  const slow = first || again ? load(again) : setTimeout(load, 300);
+  // Pictures lower down may take longer; nobody needs to wait for those.
+  addEventListener('DOMContentLoaded', () => { clearTimeout(slow); (document.fonts?.ready ?? Promise.resolve()).then(() => done(again ? 1650 : first ? 1600 : 500)); });
+  setTimeout(done, 30000);
+
+  // The browser keeps the old page up until the new one answers, which takes a while on a poor connection. So the eye
+  // starts here, straight away on a reload and after a moment for a link.
+  let leaving, link = 0, file = 0;
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href]');
+    if (!a) return;
+    // Downloads and email links don't leave the page.
+    if (!/^https?:$/.test(a.protocol) || a.pathname.includes('/downloads/')) file = Date.now(); else link = Date.now();
+  }, true);
+  addEventListener('beforeunload', () => {
+    if (Date.now() - file < 5000) return;
+    const start = (again) => {
+      load(again);
+      // If they stop the page from loading, a tap brings the old one back.
+      box.addEventListener('click', () => done());
+      leaving = setTimeout(done, 40000);
+    };
+    if (Date.now() - link < 5000) leaving = setTimeout(start, 200); else start(true);
+  });
+  // Back buttons bring a page back exactly as it was left.
+  addEventListener('pageshow', (e) => { if (e.persisted) { clearTimeout(leaving); done(); } });
+
+  // ---- No internet ----
+
+  let nap, words, since, woke, leave;
+  /** Dozes off when the internet goes. When it's back it opens, looks both ways and becomes a tick. */
+  function dozing() {
+    const t = (performance.now() - since) / 1000;
+    if (!woke) return calm ? { h: 6, y: 8 } : { h: t < 2.3 ? along(t, [[0, 44], [1.1, 17], [1.5, 22], [2.3, 5]]) : 5 + 3 * Math.sin((t - 2.3) * 1.6), y: along(t, [[0, 0], [1.1, 8]]) };
+    const a = calm ? 9 : (performance.now() - woke) / 1000;
+    return { h: along(a, [[0, 5], [0.35, 48], [0.6, 44]]), x: along(a, [[0.3, 0], [0.6, -26], [1, 26], [1.3, 0]]), size: 28 * (1 - part(a, 1.3, 1.55)), done: part(a, 1.5, 1.95) };
+  }
+  function offline() {
+    clearTimeout(leave);
+    if (!nap) {
+      nap = document.createElement('div');
+      nap.id = 'napping';
+      nap.setAttribute('role', 'status');
+      const face = document.createElement('div');
+      words = document.createElement('div');
+      nap.append(face, words);
+      root.append(nap);
+      since = performance.now();
+      eye(face, dozing);
+    }
+    if (woke) since = performance.now();
+    woke = 0;
+    nap.classList.remove('bye');
+    words.innerHTML = `${t('You’re offline')}<small>${t('Downloads need the internet.')} <a href="offline.html">${t('See what the eye is doing')}</a></small>`;
+  }
+  function online() {
+    if (!nap || woke) return;
+    woke = performance.now();
+    words.innerHTML = `${t('You’re back online')}<small>${t('It woke up. Everything works again.')}</small>`;
+    leave = setTimeout(() => { nap.classList.add('bye'); leave = setTimeout(() => { nap.remove(); nap = null; woke = 0; }, 320); }, 4500);
+  }
+  addEventListener('offline', offline);
+  addEventListener('online', online);
+  const look = () => (navigator.onLine ? online() : offline());
+  addEventListener('DOMContentLoaded', look);
+  // Phones often change connection while the page is out of sight, and don't always say so.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('offline.js').catch(() => {}));
+})();
+</script>
+</head>
+<body class="white">
+<!-- Styles sit here, not in the head, so the loading eye can show before they arrive on a slow connection. -->
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.band { padding:clamp(44px,6vw,84px) 0; }
+h1 { font-size:clamp(2.1rem,5vw,3.4rem); }
+h2 { font-size:clamp(1.8rem,4vw,2.5rem); }
+.lead { max-width:60ch; margin-top:12px; color:var(--n); }
+#play { padding-bottom:44px; text-align:center; }
+#intro { width:min(1000px,100%); height:auto; margin:auto; }
+.purple .quiet { border-color:#fff; }
+.tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px 22px; margin-top:34px; }
+.tiles svg { width:100%; height:auto; background:var(--panel); border-radius:20px; margin-bottom:12px; }
+.tiles h3 { font-size:1.05rem; }
+.tiles p { color:var(--muted); font-size:.95rem; line-height:1.45; }
+.open { display:grid; grid-template-columns:minmax(0,240px) 1fr; gap:clamp(28px,6vw,90px); align-items:center; }
+#phone { width:100%; height:auto; }
+.open .quiet { margin-top:20px; }
+@media (max-width:860px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { .open { grid-template-columns:1fr; justify-items:center; text-align:center; } #phone { width:200px; } }
+#errors{background:#160b2e;color:#fff;--link:#a78bfa}
+#errors button{font:700 15px/1 Manrope,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid;background:transparent;color:inherit;cursor:pointer}#errors .lead{color:#c9bfe6}
+#errors .bar{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}#errors .bar>div{display:flex;gap:10px;flex-wrap:wrap}
+#errors .bar button{border-color:#5a4690}#errors .bar button[aria-pressed=true]{background:#fff;color:#160b2e;border-color:#fff}
+#now{font-weight:700}
+#stage{margin:18px auto 0;border-radius:24px;overflow:hidden;height:620px;box-shadow:0 0 0 1.5px #4a3880;transition:max-width .4s cubic-bezier(.2,.8,.2,1);max-width:1240px}
+#stage.ph{max-width:360px;height:700px}
+#stage.full{position:fixed;inset:0;z-index:9;margin:0;max-width:none;height:100%;border-radius:0}
+#shut{position:fixed;z-index:10;right:16px;top:14px;background:#160b2e;color:#fff;border-color:#fff}
+.scr{height:100%;container-type:inline-size;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;overflow:hidden}
+.sh{padding:18px 26px;position:relative;z-index:2;pointer-events:none}.sh svg{height:36px;width:auto}
+.sm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 48px;align-items:center;padding:0 clamp(18px,6cqw,84px);position:relative;z-index:2}
+.sm.c{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;text-align:center}
+.art{display:grid;place-items:center;width:100%}.art>svg{width:100%;max-width:360px;max-height:330px;height:auto;overflow:visible}
+.c .art>svg{max-width:560px;max-height:205px}
+.code{font-weight:700;color:var(--w2);font-size:16px}
+.scr h3{font-size:clamp(26px,5cqw,46px);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:6px 0 10px;text-wrap:balance}
+.scr h3:lang(ja),.scr h3:lang(hi),.scr h3:lang(ar){letter-spacing:0;line-height:1.35;font-size:clamp(24px,4.2cqw,38px)}
+.txt p.b{color:var(--n);max-width:42ch;font-size:17px}.c .txt p.b{margin-inline:auto}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.c .act{justify-content:center}
+#errors .scr button{border-color:var(--w2)}#errors .scr .pri{background:var(--w2);color:var(--s);border-color:var(--w2)}.scr button:disabled{opacity:.55;cursor:default}
+.say{min-height:26px;margin-top:12px;font-weight:700}
+.sf{padding:12px 0 18px;position:relative;z-index:2;pointer-events:none}.sf img{height:20px}
+.poke{cursor:pointer}.grab{cursor:grab;touch-action:none}
+.ltrs{display:flex;gap:8px;justify-content:center;margin-top:18px}#errors .ltrs button{width:52px;height:56px;padding:0;font-size:24px;font-weight:800}#errors .ltrs button[aria-pressed=true]{background:var(--i);color:var(--g)}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:400px}#errors .pairs button{min-height:52px;font-size:17px}#errors .pairs button[aria-pressed=true]{background:var(--i);color:var(--g);border-color:var(--i)}#errors .pairs .ok{background:var(--w2);color:var(--s);opacity:1!important}
+.photo{width:100%;max-width:360px;aspect-ratio:4/3;border-radius:20px;background:#0a5cff;color:#fff;display:grid;place-items:center;font:700 clamp(60px,14cqw,110px)/1 "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden}
+.rng{display:block;margin-top:18px;font-weight:700}.rng input{display:block;width:100%;max-width:340px;height:44px;accent-color:var(--w2)}
+.chart{display:grid;gap:6px;text-align:center;font-weight:800;line-height:1.25;width:min(300px,100%);padding:18px;border-radius:20px;background:#fff;color:#1a1033}
+.chart div{border-radius:10px;opacity:.35}.chart .on{opacity:1;background:#e6dcfd}
+.hid{position:absolute;inset:0;z-index:1;background:#2b1660;-webkit-mask-image:radial-gradient(circle at var(--x,50%) var(--y,40%),#000 calc(var(--r,110px) - 26px),transparent var(--r,110px));mask-image:radial-gradient(circle at var(--x,50%) var(--y,40%),#000 calc(var(--r,110px) - 26px),transparent var(--r,110px))}
+#errors .hid button{position:absolute;transform:translate(-50%,-50%);border:0;color:#fff;font-size:20px;font-weight:800}
+.dark .sm{pointer-events:none}.dark .act button{pointer-events:auto}
+#errors h3.gr{margin:30px 0 12px;color:#c9bfe6;font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+#errors .pick button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:52px;padding:8px 14px;border-color:#4a3880;line-height:1.25}
+#errors .pick button[aria-pressed=true]{background:#a78bfa;color:#160b2e;border-color:#a78bfa}
+.pick i{font-style:normal;font-size:13px;padding:3px 8px;border-radius:8px;background:#fff;color:#160b2e;flex:none}
+@container(max-width:640px){.sm{grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;text-align:center}.act{justify-content:center}.txt p.b{margin-inline:auto;font-size:16px}.art>svg{max-height:200px;max-width:240px}.c .art>svg{max-width:300px}.sh{padding:16px 18px}.sh svg{height:30px}.photo{max-width:220px}.chart{padding:8px;width:200px;font-size:9.5px}.rng input{margin:auto}#errors .ltrs button{width:46px;height:50px}}
+@media(max-width:600px){#stage{height:680px}.dev{display:none!important}.pick{grid-template-columns:repeat(2,minmax(0,1fr))}#errors .pick button{font-size:14px;padding:8px 10px}}
+
+#errors .sf .rb{font-size:14px;color:var(--n)}.rb .rw,.night .rc,.purple .rc,[data-theme=dark] .white .rc{display:none}.night .rb .rw,.purple .rb .rw,[data-theme=dark] .white .rb .rw{display:block}
+</style>
+<header class="top g white"><div class="wrap"><a href="./" aria-label="Transight home"><svg id="logo" viewBox="10 10 634 180" aria-hidden="true"></svg></a><nav><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.500 6.500 0 0 0 10.500 10.500Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button><a class="button" href="./#downloads">Get the app</a></nav></div></header>
+<main>
+<section class="g purple" id="play"><div class="wrap">
+  <svg id="intro" viewBox="0 30 800 290" role="img" aria-label="Two halves of a speech bubble meet, an eye opens between them, and the name Transight appears"></svg>
+  <button class="quiet" id="replay">Play the intro again</button>
+</div></section>
+<section class="band"><div class="wrap">
+  <h1>Every animation</h1>
+  <p class="lead">The Transight logo is a speech bubble and an eye. It never needs a spinner or a warning sign, because the eye shows what’s happening.</p>
+  <div class="tiles" id="tiles"></div>
+</div></section>
+<section class="band" style="background:var(--panel)"><div class="wrap open">
+  <svg id="phone" viewBox="0 0 240 490" role="img" aria-label="The Transight icon grows to fill a phone screen, then its eye opens"></svg>
+  <div><h2>Opening the app</h2><p class="lead">You tap the icon, it fills the screen, and its eye opens.</p><button class="quiet" id="again">Play it again</button></div>
+</div></section>
+<section class="band" id="errors"><div class="wrap">
+  <h2>When something goes wrong</h2>
+  <p class="lead">Transight has 27 designs for errors, lost pages and no internet. Pick one to see it. The ones marked Play react when you tap or drag them.</p>
+  <div class="bar"><div><button id="prev" aria-label="Previous page">Back</button><button id="next" aria-label="Next page">Next</button></div><span id="now" aria-live="polite"></span><div><span class="dev" style="display:flex;gap:10px"><button id="dDesk" aria-pressed="true">Desktop</button><button id="dPh" aria-pressed="false">Phone</button></span><button id="big">Fill the screen</button></div></div>
+<div id="stage"></div>
+<div id="picks"></div>
+
+</div></section>
+</main>
+<footer class="g purple foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <p class="say">A translation app that explains tone, slang and culture.</p>
+        <div class="rb"><img src="img/rubiks-white.png" alt="">MADE BY RUBIKS</div>
+      </div>
+      <div><h2>Get it</h2><ul>
+        <li><a href="downloads/Transight-Windows.exe">Windows</a></li>
+        <li><a href="downloads/Transight-Mac.zip">Mac</a></li>
+        <li><a href="downloads/Transight-Linux.deb">Linux</a></li>
+        <li><a href="downloads/Transight-iPhone.ipa">iPhone</a></li>
+        <li><a href="./#get-android">Android</a></li>
+        <li><a href="downloads/Transight-Chrome.zip">Chrome</a></li></ul></div>
+      <div><h2>Help</h2><ul>
+        <li><a href="./#downloads">How to install</a></li>
+        <li><a href="https://github.com/rubiks001/transight-app/issues">Report a problem</a></li>
+        <li><a href="animations.html">Animations</a></li>
+        <li><a href="privacy.html">Privacy</a></li></ul></div>
+      <div><h2>Rubiks</h2><ul>
+        <li><a href="https://rubiks.website">Portfolio</a></li>
+        <li><a href="https://games.rubiks.website">Games</a></li>
+        <li><a href="https://rubiks.website/contact">Contact</a></li></ul></div>
+    </div>
+    <div class="legal"><p>© 2026 Rubiks. All rights reserved.</p><p>Made in Lagos.</p></div>
+  </div>
+</footer>
+<script type="module">
+import { CSS, eye, logo, scenes } from './eye.js';
+import { intro, opening } from './scenes.js';
+import './errors.js';
+document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
+logo(document.getElementById('logo'));
+document.getElementById('tiles').innerHTML = Object.entries(scenes).map(([k, s]) => `<div><svg data-eye="${k}" aria-hidden="true"></svg><h3>${s.n}</h3><p>${s.d}</p></div>`).join('');
+for (const el of document.querySelectorAll('[data-eye]')) eye(el, el.dataset.eye);
+document.getElementById('replay').onclick = intro(document.getElementById('intro'));
+document.getElementById('again').onclick = opening(document.getElementById('phone'));
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (const id of ['replay', 'again']) document.getElementById(id).hidden = true;
+</script>
+</body>
+</html>

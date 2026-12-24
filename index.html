@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transight: see what they mean</title>
+<meta name="description" content="A translation app that explains tone, slang and culture. For text, speech, documents, manga and anything on your screen. Free for Windows, Mac, Linux, iPhone, Android and Chrome.">
+<meta name="theme-color" content="#7c3aed">
+<link rel="canonical" href="https://transight.rubiks.website/">
+<link rel="alternate" hreflang="en" href="https://transight.rubiks.website/">
+<link rel="alternate" hreflang="es" href="https://transight.rubiks.website/es/">
+<link rel="alternate" hreflang="fr" href="https://transight.rubiks.website/fr/">
+<link rel="alternate" hreflang="pt" href="https://transight.rubiks.website/pt/">
+<link rel="alternate" hreflang="de" href="https://transight.rubiks.website/de/">
+<link rel="alternate" hreflang="it" href="https://transight.rubiks.website/it/">
+<link rel="alternate" hreflang="id" href="https://transight.rubiks.website/id/">
+<link rel="alternate" hreflang="ru" href="https://transight.rubiks.website/ru/">
+<link rel="alternate" hreflang="ar" href="https://transight.rubiks.website/ar/">
+<link rel="alternate" hreflang="hi" href="https://transight.rubiks.website/hi/">
+<link rel="alternate" hreflang="ja" href="https://transight.rubiks.website/ja/">
+<link rel="alternate" hreflang="ko" href="https://transight.rubiks.website/ko/">
+<link rel="alternate" hreflang="zh" href="https://transight.rubiks.website/zh/">
+<link rel="alternate" hreflang="x-default" href="https://transight.rubiks.website/">
+<meta property="og:title" content="Transight: see what they mean">
+<meta property="og:description" content="A translation app that explains tone, slang and culture. Free for Windows, Mac, Linux, iPhone, Android and Chrome.">
+<meta property="og:url" content="https://transight.rubiks.website/">
+<meta property="og:image" content="https://transight.rubiks.website/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="base.css" as="style">
+<link rel="preload" href="site.css" as="style">
+<script>
+// Opens in the language they picked from the menu, now or on an earlier visit. If they never picked one, in the language of their
+// phone or computer. If there's no page in that, in English.
+(() => {
+  const here = 'en', pages = [...document.querySelectorAll('link[hreflang]:not([hreflang=x-default])')].map((l) => l.hreflang);
+  const known = (l) => (pages.includes(l) ? l : undefined), picked = known(new URLSearchParams(location.search).get('language'));
+  let kept, own;
+  try { if (picked) localStorage.setItem('language', picked); kept = known(localStorage.getItem('language')); } catch {}
+  // The alphabet counts too: someone who reads Traditional Chinese hasn't asked for Simplified.
+  const kind = (l) => { const { language, script } = new Intl.Locale(l).maximize(); return language + script; };
+  try { const mine = kind(navigator.language); own = pages.find((l) => kind(l) === mine); } catch {}
+  const wanted = picked ?? kept ?? own ?? 'en';
+  // Only the main address sends people on. An address with a language in it was asked for.
+  if (here === 'en' && wanted !== here) {
+    // Hidden, so the English page doesn't flash past. The loading eye waits for the page they'll see.
+    document.documentElement.hidden = true;
+    try { if (performance.getEntriesByType('navigation')[0]?.type === 'reload') sessionStorage.setItem('again', 1); } catch {}
+    location.replace(`${wanted}/${location.hash}`);
+  } else if (wanted === here && (here !== 'en' || location.search)) {
+    // The address stays the main one, so a link they share opens in the other person's language.
+    history.replaceState(null, '', (here === 'en' ? './' : '../') + location.hash);
+  }
+})();
+</script>
+<script>
+// Runs before the page draws, so a dark choice never flashes white. Follows the device until someone chooses.
+const root = document.documentElement, device = matchMedia('(prefers-color-scheme: dark)');
+const chosen = () => { try { return localStorage.getItem('theme'); } catch { return null; } };
+const dark = () => root.dataset.theme === 'dark';
+function set(theme) {
+  root.dataset.theme = theme;
+  for (const b of document.querySelectorAll('.theme')) b.setAttribute('aria-pressed', theme === 'dark');
+}
+set(chosen() ?? (device.matches ? 'dark' : 'light'));
+device.addEventListener('change', () => { if (!chosen()) set(device.matches ? 'dark' : 'light'); });
+
+// Switching makes the whole page blink. The iris leaves the button, the lids close, the colours change while
+// the eye is shut, and the iris lands back in the button as the new sun or moon.
+const SHUT = 0.5, LAST = 1.1, IRIS = { light: '#0a5cff', dark: '#fff' };
+const step = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; };
+const quick = (t, a, b) => 1 - (1 - Math.min(1, Math.max(0, (t - a) / (b - a)))) ** 3;
+let blinking = false;
+function blink(button, next) {
+  blinking = true;
+  // These two purples stand out on white, on Solve Purple and on Night.
+  const el = (name, fill) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); if (fill) e.setAttribute('fill', fill); return e; };
+  const eye = el('svg'), iris = el('circle', IRIS[root.dataset.theme]), top = el('path', '#a78bfa'), bottom = el('path', '#4c1d95');
+  eye.setAttribute('aria-hidden', 'true');
+  eye.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647';
+  eye.append(iris, top, bottom);
+  const draw = (t) => {
+    const w = eye.clientWidth, h = eye.clientHeight, mid = h / 2, r = button.getBoundingClientRect();
+    // The curve runs past both sides, so a wide open eye clears every corner.
+    const lift = 1.8 * h * (t < SHUT ? 1 - step(t, 0.06, 0.44) : step(t, 0.56, LAST));
+    const lid = (y, dir, edge) => `M${-w / 4} ${y}Q${w / 2} ${y + dir * lift} ${w * 1.25} ${y}V${edge}H${-w / 4}Z`;
+    top.setAttribute('d', lid(mid, -1, -1));
+    bottom.setAttribute('d', lid(mid - 1, 1, h + 1));
+    const k = t < SHUT ? quick(t, 0, 0.4) : 1 - step(t, 0.62, LAST - 0.04), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    iris.setAttribute('cx', x + (w / 2 - x) * k);
+    iris.setAttribute('cy', y + (mid - y) * k);
+    iris.setAttribute('r', 11 + (Math.min(w, h) * 0.17 - 11) * k);
+  };
+  const icon = button.firstElementChild;
+  icon.style.visibility = 'hidden';
+  root.append(eye);
+  draw(0);
+  let start;
+  const frame = (now) => {
+    const t = (now - (start ??= now)) / 1000;
+    if (t >= SHUT && root.dataset.theme !== next) { set(next); iris.setAttribute('fill', IRIS[next]); }
+    if (t < LAST) { draw(t); return requestAnimationFrame(frame); }
+    eye.remove();
+    icon.style.visibility = '';
+    blinking = false;
+  };
+  requestAnimationFrame(frame);
+}
+addEventListener('DOMContentLoaded', () => {
+  set(root.dataset.theme);
+  for (const b of document.querySelectorAll('.theme')) b.addEventListener('click', () => {
+    if (blinking) return;
+    const next = dark() ? 'light' : 'dark';
+    try { localStorage.setItem('theme', next); } catch {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(next); else blink(b, next);
+  });
+});
+</script>
+<script>
+// The loading eye, a turning one on every reload, and one that sleeps while the internet is gone and wakes when it's back. Runs before the page draws, so it can't wait for eye.js.
+(() => {
+  // The page is on its way to one in another language.
+  if (document.documentElement.hidden) return;
+  const t = (words) => words; // Marks the words that languages/build.py translates.
+  const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = document.createElement('style');
+  // The styles arrive after the eye does, so the page needs its colour already.
+  css.textContent = `:root{background:#fff}:root[data-theme=dark]{background:#160b2e}
+.t{fill:var(--et)}.b{fill:var(--eb)}.i{fill:var(--ei)}.k{fill:none;stroke:var(--ei);stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+#loading,#napping{--bg:#fff;--fg:#1a1033;--et:#7c3aed;--eb:#4c1d95;--ei:#0a5cff;background:var(--bg);color:var(--fg);font:700 1rem/1.4 Manrope,system-ui,sans-serif}
+:root[data-theme=dark] :is(#loading,#napping){--bg:#160b2e;--fg:#fff;--et:#a78bfa;--eb:#7c3aed;--ei:#fff}
+#loading{position:fixed;inset:0;z-index:2147483000;display:grid;place-content:center;justify-items:center;gap:14px;transition:opacity .25s}
+#loading svg{width:min(190px,46vw);overflow:visible}#loading.bye{opacity:0;pointer-events:none}
+#napping{position:fixed;left:50%;bottom:20px;translate:-50% 0;z-index:2147482000;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:12px 20px 12px 14px;border-radius:18px;border:1.5px solid #a78bfa;box-shadow:0 14px 50px #160b2e55;transition:opacity .3s,translate .3s}
+@starting-style{#napping{opacity:0;translate:-50% 30px}}#napping.bye{opacity:0;translate:-50% 30px}
+#napping svg{width:52px;flex:none}#napping small{display:block;font-size:.92rem;font-weight:500}#napping a{color:inherit}`;
+  root.append(css);
+
+  let n = 0;
+  /** An eye in `host`. `pose(t)` gives how open it is, where it looks, its iris, how far it has turned and how much of a tick is drawn. */
+  function eye(host, pose) {
+    const id = `loader${n++}`;
+    host.innerHTML = `<svg viewBox="8 8 184 184" aria-hidden="true"><clipPath id="${id}"><path/></clipPath><path class="t"/><path class="b"/><circle class="i" r="28" clip-path="url(#${id})"/><path class="k" pathLength="1" stroke-dasharray="1 1" d="M76 101L93 118L126 84"/></svg>`;
+    const [clip, top, bottom, tick] = host.querySelectorAll('path'), iris = host.querySelector('circle');
+    const start = performance.now();
+    (function draw(now) {
+      const { h, x = 0, y = 0, size = 28, turn = 0, done = 0 } = pose(Math.max(0, now - start) / 1000), r = (86 * 86 + h * h) / (2 * h);
+      top.setAttribute('d', `M14 100A86 86 0 0 1 186 100A${r} ${r} 0 0 0 14 100Z`);
+      bottom.setAttribute('d', `M14 100A${r} ${r} 0 0 0 186 100A86 86 0 0 1 100 186H26Q14 186 14 174Z`);
+      clip.setAttribute('d', `M14 100A${r} ${r} 0 0 1 186 100A${r} ${r} 0 0 1 14 100Z`);
+      iris.setAttribute('cx', 100 + x);
+      iris.setAttribute('cy', 100 + y);
+      iris.setAttribute('r', size);
+      for (const lid of [top, bottom]) lid.setAttribute('transform', `rotate(${turn} 100 100)`);
+      tick.style.display = done ? '' : 'none';
+      tick.setAttribute('stroke-dashoffset', 1 - done);
+      if (host.isConnected) requestAnimationFrame(draw);
+    })(start);
+  }
+  const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
+  const part = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
+  /** Follows [time, value] stops. */
+  const along = (t, stops) => stops.reduce((v, [at, to], i) => (i ? v + (to - stops[i - 1][1]) * part(t, stops[i - 1][0], at) : to), 0);
+  /** Shuts, turns once and opens on the new page. */
+  function turning(t) {
+    if (calm) return { h: 44 };
+    t %= 2.4;
+    const open = 1 - part(t, 0.05, 0.3) + part(t, 1.1, 1.45);
+    return { h: 0.02 + 43.98 * open, size: 28 * open, turn: 360 * part(t, 0.25, 1.15) };
+  }
+  /** Reads two lines from left to right, then blinks. */
+  function reading(t) {
+    if (calm) t = 0;
+    t %= 1.6;
+    const line = t < 0.65 ? 0 : 1, k = ease(Math.min(1, Math.max(0, line ? (t - 0.75) / 0.55 : t / 0.65)));
+    const back = t > 0.65 && t < 0.75 ? (t - 0.65) / 0.1 : 1, shut = Math.max(0, 1 - Math.abs(t - 1.45) / 0.12);
+    return { h: 44 - 43 * shut, x: back < 1 ? 30 - 60 * back : -30 + 60 * k, y: line ? 7 : -7 };
+  }
+
+  // ---- Loading ----
+
+  let box, shown, slowly;
+  function load(again) {
+    if (box) return;
+    box = document.createElement('div');
+    box.id = 'loading';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-label', t('Loading'));
+    root.append(box);
+    eye(box, again === true ? turning : reading);
+    const words = document.createElement('span');
+    words.textContent = t('Loading…');
+    box.append(words);
+    slowly = setTimeout(() => { words.textContent = t('Still loading. Your internet looks slow.'); }, 6000);
+    shown = performance.now();
+  }
+  function done(least = 0) {
+    if (!box) return;
+    const it = box;
+    clearTimeout(slowly);
+    setTimeout(() => { it.classList.add('bye'); setTimeout(() => { it.remove(); if (box === it) box = null; }, 260); }, Math.max(0, least - (performance.now() - shown)));
+  }
+  // The first page of a visit plays one whole round, and so does every reload. Other pages only show it when they're slow.
+  let first = false, again = false;
+  try {
+    // The offline page has already woken up and said so.
+    const back = sessionStorage.getItem('back');
+    sessionStorage.removeItem('back');
+    first = !calm && !back && !sessionStorage.getItem('seen');
+    again = !calm && !back && (!!sessionStorage.getItem('again') || performance.getEntriesByType('navigation')[0]?.type === 'reload');
+    sessionStorage.removeItem('again');
+    sessionStorage.setItem('seen', 1);
+  } catch {}
+  const slow = first || again ? load(again) : setTimeout(load, 300);
+  // Pictures lower down may take longer; nobody needs to wait for those.
+  addEventListener('DOMContentLoaded', () => { clearTimeout(slow); (document.fonts?.ready ?? Promise.resolve()).then(() => done(again ? 1650 : first ? 1600 : 500)); });
+  setTimeout(done, 30000);
+
+  // The browser keeps the old page up until the new one answers, which takes a while on a poor connection. So the eye
+  // starts here, straight away on a reload and after a moment for a link.
+  let leaving, link = 0, file = 0;
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href]');
+    if (!a) return;
+    // Downloads and email links don't leave the page.
+    if (!/^https?:$/.test(a.protocol) || a.pathname.includes('/downloads/')) file = Date.now(); else link = Date.now();
+  }, true);
+  addEventListener('beforeunload', () => {
+    if (Date.now() - file < 5000) return;
+    const start = (again) => {
+      load(again);
+      // If they stop the page from loading, a tap brings the old one back.
+      box.addEventListener('click', () => done());
+      leaving = setTimeout(done, 40000);
+    };
+    if (Date.now() - link < 5000) leaving = setTimeout(start, 200); else start(true);
+  });
+  // Back buttons bring a page back exactly as it was left.
+  addEventListener('pageshow', (e) => { if (e.persisted) { clearTimeout(leaving); done(); } });
+
+  // ---- No internet ----
+
+  let nap, words, since, woke, leave;
+  /** Dozes off when the internet goes. When it's back it opens, looks both ways and becomes a tick. */
+  function dozing() {
+    const t = (performance.now() - since) / 1000;
+    if (!woke) return calm ? { h: 6, y: 8 } : { h: t < 2.3 ? along(t, [[0, 44], [1.1, 17], [1.5, 22], [2.3, 5]]) : 5 + 3 * Math.sin((t - 2.3) * 1.6), y: along(t, [[0, 0], [1.1, 8]]) };
+    const a = calm ? 9 : (performance.now() - woke) / 1000;
+    return { h: along(a, [[0, 5], [0.35, 48], [0.6, 44]]), x: along(a, [[0.3, 0], [0.6, -26], [1, 26], [1.3, 0]]), size: 28 * (1 - part(a, 1.3, 1.55)), done: part(a, 1.5, 1.95) };
+  }
+  function offline() {
+    clearTimeout(leave);
+    if (!nap) {
+      nap = document.createElement('div');
+      nap.id = 'napping';
+      nap.setAttribute('role', 'status');
+      const face = document.createElement('div');
+      words = document.createElement('div');
+      nap.append(face, words);
+      root.append(nap);
+      since = performance.now();
+      eye(face, dozing);
+    }
+    if (woke) since = performance.now();
+    woke = 0;
+    nap.classList.remove('bye');
+    words.innerHTML = `${t('You’re offline')}<small>${t('Downloads need the internet.')} <a href="offline.html">${t('See what the eye is doing')}</a></small>`;
+  }
+  function online() {
+    if (!nap || woke) return;
+    woke = performance.now();
+    words.innerHTML = `${t('You’re back online')}<small>${t('It woke up. Everything works again.')}</small>`;
+    leave = setTimeout(() => { nap.classList.add('bye'); leave = setTimeout(() => { nap.remove(); nap = null; woke = 0; }, 320); }, 4500);
+  }
+  addEventListener('offline', offline);
+  addEventListener('online', online);
+  const look = () => (navigator.onLine ? online() : offline());
+  addEventListener('DOMContentLoaded', look);
+  // Phones often change connection while the page is out of sight, and don't always say so.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('offline.js').catch(() => {}));
+})();
+</script>
+</head>
+<body>
+<!-- Styles sit here, not in the head, so the loading eye can show before they arrive on a slow connection. -->
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="site.css">
+<style>
+h1 { font-size:clamp(2.7rem,6.4vw,5.4rem); }
+h2 { font-size:clamp(1.8rem,3.4vw,2.6rem); margin-bottom:1.6rem; }
+.hero .wrap { display:grid; grid-template-columns:1fr minmax(0,460px); gap:clamp(32px,6vw,88px); align-items:center; padding:clamp(48px,7vw,96px) 0; }
+#eye { width:100%; }
+.demo { display:grid; grid-template-columns:1fr minmax(0,400px); gap:clamp(48px,6vw,80px) clamp(32px,6vw,88px); align-items:center; }
+.demo h2 { font-size:clamp(2.5rem,5.6vw,4.6rem); }
+.demo p { max-width:30em; }
+.demo h2 + p { font-size:1.2rem; }
+.demo figure svg { border:1.5px solid var(--line); }
+.all { grid-column:1/-1; display:grid; gap:clamp(44px,5vw,68px); }
+.all h3 { margin-bottom:22px; font-size:clamp(1.6rem,3vw,2.3rem); font-weight:800; line-height:1.15; letter-spacing:-.02em; text-wrap:balance; }
+:root:is(:lang(ar),:lang(hi),:lang(ja),:lang(ko),:lang(zh)) :is(.all h3,.cards li) { letter-spacing:0; line-height:1.4; }
+.all > .soft { max-width:none; margin-top:-24px; }
+
+/* What it does, as cards. Printed manga gets its greys from dots, and here the dots leave their corner and follow the pointer. */
+.cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; padding:0; list-style:none; perspective:1200px; }
+.cards li { --x:100%; --y:0%; position:relative; isolation:isolate; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; gap:26px; min-height:206px; padding:26px; border-radius:24px; background:var(--panel); font-size:1.45rem; font-weight:800; line-height:1.25; letter-spacing:-.01em; text-wrap:balance; overflow-wrap:break-word; transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s; }
+.cards li::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.5; background:radial-gradient(circle,var(--link) 2.2px,#0000 2.7px) 0 0/11px 11px; -webkit-mask:radial-gradient(circle var(--spot,190px) at var(--x) var(--y),#0009,#0000); mask:radial-gradient(circle var(--spot,190px) at var(--x) var(--y),#0009,#0000); transition:opacity .3s; }
+[dir=rtl] .cards li { --x:0%; }
+.cards svg { flex:none; width:76px; height:76px; overflow:visible; fill:none; stroke:var(--link); stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; }
+.cards .f { fill:var(--page); }
+.bold { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.bold li { background:#7c3aed; color:#fff; font-size:1.25rem; }
+.bold li::before { background-image:radial-gradient(circle,#fff 2.2px,#0000 2.7px); }
+.bold svg { stroke:#fff; }
+.bold .f { fill:#5b21b6; }
+@media (hover:hover) {
+  .cards li:hover { transform:translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); box-shadow:0 22px 44px -14px #4c1d9580; }
+  .cards li:hover::before { opacity:.75; }
+  .cards.bold li:hover::before { opacity:.5; }
+}
+/* A script adds these when a card comes into view, so without one every card is simply there. */
+.cards .wait { opacity:0; }
+.cards .pop { animation:pop .6s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes pop { from { opacity:0; transform:translateY(46px) scale(.8) rotate(-3deg); } }
+.cards svg * { transform-box:fill-box; transform-origin:center; }
+.cards .draw { stroke-dasharray:1; }
+.go .draw { animation:card-draw .7s ease-out backwards; }
+.go .draw + .draw { animation-delay:.2s; }
+.go .draw + .draw + .draw { animation-delay:.4s; }
+.go .blink { animation:card-blink .5s steps(2,jump-none) 2; }
+.go .blink.late { animation-delay:.18s; }
+.go .pulse { animation:card-pulse .55s ease-in-out 2; }
+.go .wag { animation:card-wag .9s ease-in-out; }
+.go .slide { animation:card-slide 1.2s ease-in-out; }
+.go .bar { animation:card-bar .45s ease-in-out 2; }
+.go .bar:nth-child(even) { animation-delay:.14s; }
+.go .turn { animation:card-turn 1.1s ease-in-out; }
+.go .jump { animation:card-jump .5s ease-in-out; }
+.go .jump + .jump { animation-delay:.13s; }
+.go .jump + .jump + .jump { animation-delay:.26s; }
+.go .lift { animation:card-lift .8s ease-in-out; }
+.go .spin { animation:card-spin 1s cubic-bezier(.5,0,.2,1); }
+.go .rise { animation:card-rise .6s ease-out 2; }
+.go .rise.late { animation-delay:.15s; }
+@keyframes card-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+@keyframes card-blink { from { opacity:0; } to { opacity:1; } }
+@keyframes card-pulse { 50% { transform:scale(1.28); } }
+@keyframes card-wag { 20% { transform:rotate(-15deg); } 45% { transform:rotate(13deg); } 70% { transform:rotate(-7deg); } }
+@keyframes card-slide { 30% { transform:translate(15px,0); } 65% { transform:translate(15px,6px); } }
+@keyframes card-bar { 50% { transform:scaleY(.45); } }
+@keyframes card-turn { 50% { transform:scaleX(-1); } 100% { transform:scaleX(1); } }
+@keyframes card-jump { 45% { transform:translateY(-6px); } }
+@keyframes card-lift { 40% { transform:translate(-12px,-11px); } }
+@keyframes card-spin { to { transform:rotate(360deg); } }
+@keyframes card-rise { from { opacity:0; transform:translateY(5px); } to { transform:translateY(-3px); } }
+@media (prefers-reduced-motion:reduce) { .cards li,.cards li::before { transition:none; } .cards li:hover { transform:none; } }
+.hero p { margin:1.3rem 0 1.9rem; max-width:33em; font-size:1.15rem; text-wrap:balance; }
+.hero .other { display:inline-block; margin-inline-start:18px; padding:.85em 0; font-weight:700; }
+figure { position:relative; touch-action:pan-y; cursor:crosshair; user-select:none; -webkit-user-select:none; }
+figure svg { width:100%; height:auto; background:#fff; border-radius:20px; }
+figure .after { position:absolute; inset:0 0 auto 0; }
+#lens { position:absolute; border:4px solid #0a5cff; border-radius:14px; pointer-events:none; }
+figcaption { margin-top:12px; font-size:.95rem; }
+.jp { font:700 25px "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif; writing-mode:vertical-rl; direction:ltr; }
+.en { font:800 21px Manrope,system-ui,sans-serif; text-anchor:middle; }
+
+.band { padding:clamp(56px,7vw,92px) 0; }
+.get { display:grid; grid-template-columns:200px 1fr 236px; gap:10px 36px; align-items:start; padding:28px 0; border-top:1.5px solid var(--line); }
+/* Most languages need more letters than English for "Download". */
+:root:not(:lang(en)) .get { grid-template-columns:200px 1fr 264px; }
+.get:last-child { padding-bottom:0; }
+.menus { margin:-.8rem 0 1.6rem; }
+.os { display:inline-block; width:1.15em; height:1.15em; margin-inline-end:.5em; vertical-align:-.2em; fill:currentColor; }
+.get h3 .os { width:1.3em; height:1.3em; }
+dialog { width:min(460px,100% - 32px); margin:auto; padding:28px; border:0; border-radius:24px; background:var(--page); color:var(--ink); }
+dialog::backdrop { background:#160b2eb3; }
+dialog[open] { animation:rise .25s cubic-bezier(.2,.8,.2,1); }
+@keyframes rise { from { opacity:0; transform:translateY(14px); } }
+dialog h2 { font-size:1.6rem; display:flex; align-items:center; }
+dialog h2 .os { flex:none; }
+dialog p { margin:.6rem 0 0; }
+dialog ol { margin:.5rem 0 0; padding-inline-start:1.2em; }
+dialog h3 { margin-top:1.2rem; font-size:1rem; }
+.pick { display:flex; flex-wrap:wrap; gap:10px; margin-top:1.6rem; }
+.pick > * { flex:1 1 150px; text-align:center; font-size:16px; }
+.get p + ol { margin:.5rem 0 .9rem; }
+.two { display:grid; gap:12px; text-align:center; font-weight:700; font-size:.95rem; }
+.get small { display:block; font-size:.95rem; font-weight:500; color:var(--muted); }
+.get ol { padding-inline-start:1.2em; max-width:38em; }
+.get .button,.get .quiet { text-align:center; padding-inline:.8em; white-space:nowrap; font-size:16px; }
+.get .quiet { text-decoration:none; }
+.get ol ~ p { margin-top:.9rem; max-width:38em; }
+
+.does { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:44px 40px; }
+.does svg { width:132px; height:132px; margin-block:0 6px; margin-inline:-14px 0; }
+.does p { color:var(--n); margin-top:4px; }
+.does small { display:block; margin-top:8px; color:var(--w2); font-size:.95rem; font-weight:700; }
+/* Calls get a row of their own, with an eye for each side. A phone has room for one. */
+@media (min-width:561px) {
+  .does .calls { grid-column:1/-1; display:grid; grid-template-columns:auto auto minmax(0,38em); justify-content:start; align-items:center; }
+  .does .calls svg { grid-row:1/4; margin-block:0; }
+  .does .calls svg + svg { margin-inline:-6px 26px; }
+  .does .calls > :not(svg) { grid-column:3; }
+  :root:not([dir=rtl]) .does .calls svg + svg,[dir=rtl] .does .calls svg:first-child { scale:-1 1; }
+}
+@media (max-width:560px) { .does .calls svg + svg { display:none; } }
+.modes { display:grid; grid-template-columns:1fr 1fr; gap:28px 64px; }
+.modes h2 { grid-column:1/-1; margin:0; }
+.modes p { max-width:34em; margin-top:4px; }
+kbd { font:inherit; font-weight:800; white-space:nowrap; direction:ltr; unicode-bidi:isolate; }
+#intro { width:min(760px,100%); margin:auto; }
+
+/* The languages are plain links, so the menu works before any script has arrived. */
+.top .wrap { position:relative; }
+.tongue { position:relative; }
+.tongue summary { display:flex; align-items:center; gap:8px; height:46px; padding:0 11px; border-radius:12px; white-space:nowrap; cursor:pointer; list-style:none; }
+.tongue summary::-webkit-details-marker { display:none; }
+.tongue summary:hover,.tongue[open] summary { background:var(--panel); }
+.tongue svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.tongue svg + span + svg { width:16px; height:16px; stroke-width:3; transition:rotate .2s; }
+.tongue[open] svg + span + svg { rotate:180deg; }
+.tongue ul { position:absolute; inset-block-start:calc(100% + 10px); inset-inline-end:0; display:grid; grid:repeat(7,auto)/auto-flow max-content; gap:2px 6px; max-height:calc(100svh - 100px); overflow:auto; padding:10px; list-style:none; background:var(--page); border:1.5px solid var(--line); border-radius:18px; box-shadow:0 14px 50px #160b2e40; animation:rise .2s cubic-bezier(.2,.8,.2,1); }
+.top .tongue li a { display:block; padding:7px 14px; border-radius:10px; font-weight:500; white-space:nowrap; }
+.top .tongue li a:hover { background:var(--panel); }
+.top .tongue li [aria-current] { background:var(--panel); color:var(--link); font-weight:800; }
+@media (max-width:760px) { .top nav > a:not(.button) { display:none; } }
+@media (max-width:640px) {
+  .tongue { position:static; }
+  .tongue summary > span,.tongue summary > span + svg { display:none; }
+  .tongue ul { inset-inline:0; grid-auto-columns:1fr; }
+}
+@media (max-width:560px) {
+  .top nav { gap:4px; }
+  .top #logo { height:32px; }
+  .top .button { padding:.55em .8em; font-size:.94rem; }
+}
+@media (max-width:400px) { .top .wrap { gap:6px; } .tongue summary { padding:0 8px; height:40px; } .top .theme { width:40px; height:40px; } }
+/* The smallest phones have room for the eye, but not for the name beside it. */
+@media (max-width:359px) { .top #logo { width:32px; } }
+@media (prefers-reduced-motion:reduce) { .tongue ul { animation:none; } .tongue svg { transition:none !important; } }
+
+@media (max-width:1140px) { .demo { grid-template-columns:1fr minmax(0,360px); } }
+@media (max-width:860px) {
+  .hero .wrap,.modes,.demo { grid-template-columns:1fr; }
+  #eye { max-width:300px; }
+  .get,:root:not(:lang(en)) .get { grid-template-columns:1fr; }
+  .does { grid-template-columns:1fr 1fr; gap:36px 24px; }
+  .demo figure { max-width:460px; }
+  .cards { grid-template-columns:1fr 1fr; }
+  .cards:not(.bold) li:last-child { grid-column:1/-1; }
+}
+@media (max-width:560px) { .does { grid-template-columns:1fr; } .cards { gap:12px; } .cards li { --spot:115px; min-height:172px; padding:18px; border-radius:20px; font-size:1.1rem; } .cards svg { width:58px; height:58px; } .cards:not(.bold) li:last-child { flex-direction:row; justify-content:start; align-items:center; min-height:0; } .hero .other { display:block; margin:0; } }
+
+/* By day this band is Night. At night it needs an edge to stay a band of its own. */
+[data-theme=dark] .band.night { --s:#231447; --g:#231447; }
+.end { padding:clamp(48px,6vw,80px) 0 0; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="os-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol><symbol id="os-android" viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol><symbol id="os-windows" viewBox="0 0 24 24"><path d="M1 1h10.500v10.500H1zM12.500 1H23v10.500H12.500zM1 12.500h10.500V23H1zM12.500 12.500H23V23H12.500z"/></symbol><symbol id="os-linux" viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"/></symbol><symbol id="os-chrome" viewBox="0 0 24 24"><path d="M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z"/></symbol></svg>
+<header class="g white top"><div class="wrap"><a href="#top" aria-label="Transight, back to the top"><svg id="logo" viewBox="10 10 634 180" preserveAspectRatio="xMinYMid slice" aria-hidden="true"></svg></a><nav><a href="#manga">Manga</a><a href="#does">Features</a><details class="tongue"><summary aria-label="Language: English"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.500 2.600 3.800 5.700 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.700-3.800-9S9.500 5.600 12 3z"/></svg><span>English</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><ul id="languages"><li><a href="?language=en" hreflang="en" lang="en" aria-current=true>English</a></li><li><a href="es/?language=es" hreflang="es" lang="es">Español</a></li><li><a href="fr/?language=fr" hreflang="fr" lang="fr">Français</a></li><li><a href="pt/?language=pt" hreflang="pt" lang="pt-BR">Português</a></li><li><a href="de/?language=de" hreflang="de" lang="de">Deutsch</a></li><li><a href="it/?language=it" hreflang="it" lang="it">Italiano</a></li><li><a href="id/?language=id" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="ru/?language=ru" hreflang="ru" lang="ru">Русский</a></li><li><a href="ar/?language=ar" hreflang="ar" lang="ar">العربية</a></li><li><a href="hi/?language=hi" hreflang="hi" lang="hi">हिन्दी</a></li><li><a href="ja/?language=ja" hreflang="ja" lang="ja">日本語</a></li><li><a href="ko/?language=ko" hreflang="ko" lang="ko">한국어</a></li><li><a href="zh/?language=zh" hreflang="zh" lang="zh-Hans">简体中文</a></li></ul></details><button class="theme" type="button" aria-label="Dark mode" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 1 1 9.5 4a6.500 6.500 0 0 0 10.500 10.500Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></g></svg></button><a class="button" href="#downloads">Get the app</a></nav></div></header>
+<main>
+<section class="hero g purple">
+  <div class="wrap">
+    <div>
+      <h1>See what they mean.</h1>
+      <p>Translation that explains the tone, the slang and the culture.</p>
+      <a class="button" id="main" href="#downloads">Get the app</a>
+      <a class="other" id="other" href="#downloads">See all downloads</a>
+    </div>
+    <svg id="eye" aria-hidden="true"></svg>
+  </div>
+</section>
+
+<section class="band g white" id="manga">
+  <div class="wrap demo">
+    <div>
+      <h2>Read manga in your language</h2>
+      <p class="soft">Transight finds the speech bubbles, reads them right to left and puts your language where theirs was. Turn on AI mode and it also explains the jokes and honorifics that don’t translate neatly.</p>
+    </div>
+    <figure id="demo">
+      <svg viewBox="0 0 460 560" role="img" aria-label="A manga page with two speech bubbles in Japanese. A selection frame moves over it and shows the bubbles in English.">
+        <defs>
+          <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="1.7" fill="#1a1033"/></pattern>
+          <g id="art">
+            <rect width="460" height="560" fill="#fff"/>
+            <rect x="14" y="14" width="432" height="300" fill="url(#dots)" opacity=".5"/>
+            <path d="M14 314V205l38-14v-38h44v28l34-9v-60h58v48l30-8v-30h30v88h198v100z" fill="#1a1033"/>
+            <path d="M62 170h10v12H62zM144 132h10v12h-10zM164 156h10v12h-10zM226 150h8v10h-8z" fill="#fff"/>
+            <circle cx="86" cy="76" r="34" fill="#fff" stroke="#1a1033" stroke-width="3"/>
+            <rect x="14" y="14" width="432" height="300" fill="none" stroke="#1a1033" stroke-width="5"/>
+            <path d="M14 332h432v214H14z" fill="#fff" stroke="#1a1033" stroke-width="5"/>
+            <path d="M446 332 300 420M446 380 306 436M446 440l-136 10M446 500l-136-30M446 546l-150-60M400 332 292 408M350 332l-66 66" stroke="#1a1033" stroke-width="3"/>
+            <path d="M232 546c0-46 16-62 46-70 30 8 50 24 52 70z" fill="#1a1033"/>
+            <path d="M246 436c0-30 14-46 34-46s34 16 34 46c0 26-16 44-34 44s-34-18-34-44z" fill="#fff" stroke="#1a1033" stroke-width="3"/>
+            <path d="M240 440c-6-44 14-64 42-64s46 22 38 62c-6-14-12-22-20-28-16 10-36 10-48 6-6 6-10 14-12 24z" fill="#1a1033"/>
+            <path d="M262 438v9M294 438v9M272 462q7 5 14 0" stroke="#1a1033" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M334 40c62 0 96 40 96 94s-34 96-96 96c-14 0-26-2-38-7l-32 22 10-40c-22-17-34-42-34-71 0-54 34-94 94-94z" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+            <path d="M126 350c54 0 90 32 90 82 0 10-2 20-5 28l24 18-38 4c-16 20-42 32-71 32-56 0-92-34-92-82s36-82 92-82z" fill="#fff" stroke="#1a1033" stroke-width="4"/>
+          </g>
+        </defs>
+        <use href="#art"/>
+        <g lang="ja"><text class="jp" x="378" y="78">終電は</text><text class="jp" x="340" y="78">もう行って</text><text class="jp" x="302" y="78">しまった</text>
+        <text class="jp" x="152" y="376">じゃあ</text><text class="jp" x="112" y="376">歩こうか</text></g>
+      </svg>
+      <svg class="after" viewBox="0 0 460 560" aria-hidden="true">
+        <use href="#art"/>
+        <text class="en"><tspan x="334" y="116">The last train</tspan><tspan x="334" y="144">has already</tspan><tspan x="334" y="172">gone</tspan></text>
+        <text class="en"><tspan x="125" y="424">Then shall</tspan><tspan x="125" y="452">we walk?</tspan></text>
+      </svg>
+      <div id="lens"></div>
+      <figcaption>Move the frame over the page to try the idea. The page was drawn for this site.</figcaption>
+    </figure>
+    <div class="all">
+      <div>
+        <h3>What else it translates</h3>
+        <ul class="cards">
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="draw" pathLength="1" d="M7 13h20"/><path class="draw" pathLength="1" d="M7 24h14"/><path class="draw" pathLength="1" d="M7 35h18"/><path class="blink" d="M37 9v30M32 9h10M32 39h10"/></svg>Text you type or paste</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="f" x="4" y="7" width="40" height="28" rx="5"/><path d="M16 43h16M24 35v8"/><rect class="slide" x="10" y="13" width="13" height="10" rx="2"/></svg>Anything on your screen</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M8 15h6l4-6h12l4 6h6a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V19a4 4 0 0 1 4-4z"/><circle class="pulse" cx="24" cy="27" r="7"/></svg>Signs, menus and photos</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="f" x="17" y="4" width="14" height="24" rx="7"/><path d="M9 22a15 15 0 0 0 30 0M24 37v7"/><path class="pulse" d="M4 13v9M44 13v9"/></svg>Speech, as people talk</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><g class="wag"><path class="f" d="M13 6l7 10-5 5c2 5 7 10 12 12l5-5 10 7c0 4-4 8-8 8C20 43 5 28 5 14c0-4 4-8 8-8z"/></g><path class="blink" d="M29 13a8 8 0 0 1 6 6M30 4a17 17 0 0 1 14 14"/></svg>WhatsApp, Zoom and Meet calls</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="f" x="4" y="6" width="40" height="27" rx="5"/><path class="pulse" d="M20 13l11 6.5-11 6.5z"/><path class="draw" pathLength="1" d="M11 42h26"/></svg>Videos and podcasts, as they play</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="bar" d="M6 19v10"/><path class="bar" d="M15 12v24"/><path class="bar" d="M24 5v38"/><path class="bar" d="M33 13v22"/><path class="bar" d="M42 19v10"/></svg>Audio and video recordings</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M12 4h16l10 10v26a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z"/><path d="M27 5v10h10"/><path class="draw" pathLength="1" d="M16 25h14"/><path class="draw" pathLength="1" d="M16 34h9"/></svg>Word, PowerPoint and PDF files</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="f" cx="24" cy="24" r="20"/><path d="M4 24h40"/><ellipse class="turn" cx="24" cy="24" rx="9" ry="20"/></svg>Whole web pages</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What else it does</h3>
+        <ul class="cards bold">
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><g class="wag"><circle class="f" cx="20" cy="20" r="15"/><path d="M31 31l12 12"/><path d="M14 26l6-13 6 13M16 22h8"/></g></svg>Works out which language it is</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M9 6h30a5 5 0 0 1 5 5v17a5 5 0 0 1-5 5H25L14 43V33H9a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z"/><path class="jump" d="M15 19.5v.01"/><path class="jump" d="M24 19.5v.01"/><path class="jump" d="M33 19.5v.01"/></svg>Explains tone, slang and culture</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M5 18h8l12-10v32L13 30H5z"/><path class="blink" d="M32 17a10 10 0 0 1 0 14"/><path class="blink late" d="M37 9a20 20 0 0 1 0 30"/></svg>Says translations out loud</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M31 11V9a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v20a4 4 0 0 0 4 4h3"/><rect class="f lift" x="17" y="16" width="26" height="28" rx="4"/></svg>Copies or saves what it translates</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><g class="spin"><path d="M41 19A18 18 0 0 0 9 14M7 29a18 18 0 0 0 32 5"/><path d="M9 4v10h10M39 44V34H29"/></g></svg>Keeps up as your screen changes</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path class="f" d="M6 19h29v13a10 10 0 0 1-10 10h-9A10 10 0 0 1 6 32z"/><path d="M35 23h3a5 5 0 0 1 0 11h-3"/><path class="rise" d="M15 5v7"/><path class="rise late" d="M26 5v7"/></svg>Carries on while you do other things</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 18a29 29 0 0 1 40 0M11 26a19 19 0 0 1 26 0M18 33.5a9 9 0 0 1 12 0M24 41v.01"/><path class="draw" pathLength="1" d="M7 5l34 38"/></svg>Works offline</li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><g class="wag"><path class="f" d="M9 5h14a4 4 0 0 1 3 1l17 17a4 4 0 0 1 0 6L29 43a4 4 0 0 1-6 0L6 26a4 4 0 0 1-1-3V9a4 4 0 0 1 4-4z"/><path d="M15 15v.01"/></g></svg>Costs nothing and needs no account</li>
+        </ul>
+      </div>
+      <p class="soft">Some of these only work on certain devices, which are listed below.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band g night" id="does">
+  <div class="wrap">
+    <h2>What works where</h2>
+    <div class="does">
+      <div><svg data-eye="manga" aria-hidden="true"></svg><h3>Manga and comics</h3><p>Read on manga sites in Chrome or in most Android apps, and each page turns into your language as you go. On a computer or iPhone, open a CBZ file or pictures. Vertical Japanese is fine.</p><small>All devices</small></div>
+      <div><svg data-eye="camera" aria-hidden="true"></svg><h3>Your screen</h3><p>Drag over a game, a video or any app, and your language appears on top. It’s <kbd>⌃⌥T</kbd> on a Mac, <kbd>Ctrl+Alt+T</kbd> on Windows and <kbd>Ctrl+Alt+E</kbd> on Linux. On Android, tap the floating eye. On iPhone, it’s in a floating window. A Mac or phone can keep up as the screen changes.</p><small>Mac, Windows, Linux, iPhone, Android</small></div>
+      <div><svg data-eye="meaning" aria-hidden="true"></svg><h3>Signs and menus</h3><p>Point your phone’s camera at a sign, a menu or a label, or choose a photo. Your language goes right on top.</p><small>iPhone, Android</small></div>
+      <div><svg data-eye="listening" aria-hidden="true"></svg><h3>Live speech</h3><p>Choose the language people are speaking, and what they say is written in yours as they talk. It can say it out loud too.</p><small>Mac, iPhone, Android</small></div>
+      <div><svg data-eye="loading" aria-hidden="true"></svg><h3>Subtitles for what’s playing</h3><p>Live subtitles over a video, a podcast or a stream. Press <kbd>⌃⌥S</kbd> on a Mac. On Android, choose Sound on the Screen tab, then tap the floating eye. A few Android apps don’t allow it.</p><small>Mac, Android</small></div>
+      <div><svg data-eye="done" aria-hidden="true"></svg><h3>Recordings</h3><p>Open an audio or video file and get it written out, in their language and yours. Do something else while it works, then save it as text or subtitles.</p><small>All devices</small></div>
+      <div><svg data-eye="reloading" aria-hidden="true"></svg><h3>Documents</h3><p>Word, PowerPoint, PDF, text, Markdown and subtitle files. You get the same kind of file back.</p><small>Mac, iPhone, Android. Windows and Linux, except PDF</small></div>
+      <div><svg data-eye="refreshing" aria-hidden="true"></svg><h3>Web pages</h3><p>Translate a whole page or just the words you select. It can do every foreign page for you.</p><small>Chrome</small></div>
+      <div><svg data-eye="translating" aria-hidden="true"></svg><h3>Text</h3><p>Type it or paste it, and Transight works out the language. On Android, you can also select words in most other apps.</p><small>All devices</small></div>
+      <div class="calls"><svg data-eye="listening" aria-hidden="true"></svg><svg data-eye="listening" aria-hidden="true"></svg><h3>Calls</h3><p>Press <kbd>⌃⌥C</kbd> during a call on WhatsApp, Zoom, Google Meet or anything else. Both sides are written down as you talk, and translated if you like. Tell everyone on the call first. In many places you need their OK.</p><small>Mac</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="band g white">
+  <div class="wrap modes">
+    <h2>Free by default</h2>
+    <div><h3>Free mode</h3><p class="soft">Translates on your own device, so your words stay with you. It works offline once you’ve downloaded a language.</p></div>
+    <div><h3>AI mode, if you want it</h3><p class="soft">Tells you what they really meant: the tone, the slang and who you can say it to. It also knows more languages, including Yoruba, Igbo and Hausa. It uses Claude with your own API key, so your text and manga pages go to Anthropic and you pay them for what you use.</p></div>
+  </div>
+</section>
+
+<section class="band g white" id="downloads">
+  <div class="wrap">
+    <h2>Downloads</h2>
+    <div class="get" id="get-mac">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-apple"/></svg>Mac <small>macOS 26 or later</small> <small class="version" data-version="mac"></small></h3>
+      <ol>
+        <li>Unzip it and move Transight to Applications.</li>
+        <li>Open it once. macOS will say it can’t check the app, because it isn’t registered with Apple yet.</li>
+        <li>Go to System Settings &gt; Privacy &amp; Security and choose Open Anyway.</li>
+      </ol>
+      <a class="button" href="downloads/Transight-Mac.zip"><svg class="os" aria-hidden="true"><use href="#os-apple"/></svg>Download for Mac</a>
+    </div>
+    <div class="get" id="get-windows">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-windows"/></svg>Windows <small>Windows 10 or later, 64-bit</small> <small class="version" data-version="windows"></small></h3>
+      <ol>
+        <li>Open the file.</li>
+        <li>Windows will say it protected your PC, because the app isn’t registered with Microsoft yet. Choose More info, then Run anyway.</li>
+        <li>It installs itself and opens. After that it’s in your Start menu.</li>
+      </ol>
+      <a class="button" href="downloads/Transight-Windows.exe"><svg class="os" aria-hidden="true"><use href="#os-windows"/></svg>Download for Windows</a>
+    </div>
+    <div class="get" id="get-linux">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-linux"/></svg>Linux <small>64-bit, Intel or AMD</small> <small class="version" data-version="linux"></small></h3>
+      <div>
+        <p>On Ubuntu, Mint, Debian and Pop!_OS:</p>
+        <ol data-for="downloads/Transight-Linux.deb">
+          <li>Open the file. If you’re asked what to open it with, choose App Center or Software Install.</li>
+          <li>Choose Install, then find Transight with your other apps.</li>
+        </ol>
+        <p>On Fedora, Arch and most others:</p>
+        <ol data-for="downloads/Transight-Linux.tar.xz">
+          <li>Extract it and open the folder.</li>
+          <li>Right-click inside the folder and choose Open in Terminal.</li>
+          <li>Type <kbd>./install</kbd> and press Enter. You’ll find Transight with your other apps.</li>
+        </ol>
+      </div>
+      <div class="two"><a class="button" href="downloads/Transight-Linux.deb"><svg class="os" aria-hidden="true"><use href="#os-linux"/></svg>Download for Linux</a><a href="downloads/Transight-Linux.tar.xz">For Fedora, Arch and others</a></div>
+    </div>
+    <div class="get" id="get-chrome">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-chrome"/></svg>Chrome <small>Chrome 138 or later, on a computer</small> <small class="version" data-version="chrome"></small></h3>
+      <ol>
+        <li>Unzip it somewhere you’ll keep it.</li>
+        <li>Open <kbd>chrome://extensions</kbd> and turn on Developer mode.</li>
+        <li>Choose Load unpacked and pick the unzipped folder.</li>
+        <li>To update it later, put the new files in the same folder and press the round arrow on Transight’s card.</li>
+      </ol>
+      <a class="button" href="downloads/Transight-Chrome.zip"><svg class="os" aria-hidden="true"><use href="#os-chrome"/></svg>Download for Chrome</a>
+    </div>
+    <div class="get" id="get-android">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-android"/></svg>Android <small>Android 8 or later</small> <small class="version" data-version="android"></small></h3>
+      <div>
+        <ol>
+          <li>On your phone, tap the file.</li>
+          <li>Android will ask if your browser may install apps, because this one isn’t from Google Play. Allow it.</li>
+          <li>Tap Install.</li>
+        </ol>
+        <p>Not sure which one? Start with the first. If your phone won’t install it, get the second. That one does everything except transcribe recordings and subtitle what’s playing.</p>
+        <p>Want it on Google Play? It needs 12 testers with Android phones first, for 14 days. Send me the Gmail you use on your phone and I’ll invite you. I’ll only use it for that.</p>
+      </div>
+      <div class="two"><a class="button" href="downloads/Transight-Android.apk"><svg class="os" aria-hidden="true"><use href="#os-android"/></svg>For most phones</a><a class="quiet" href="downloads/Transight-Android-32bit.apk">Older or budget phones</a><a class="quiet" href="https://rubiks.website/contact">Help test it</a></div>
+    </div>
+    <div class="get" id="get-iphone">
+      <h3><svg class="os" aria-hidden="true"><use href="#os-apple"/></svg>iPhone <small>iOS 26 or later, and a computer to install it. Early version</small> <small class="version" data-version="iphone"></small></h3>
+      <div>
+        <p>It isn’t on the App Store yet, so you install it from a Windows PC or a Mac. This is an early version, and I haven’t tried it on a real iPhone yet.</p>
+        <ol>
+          <li>On the computer, get <a href="https://sideloadly.io">Sideloadly</a>. It’s free, and made by someone else.</li>
+          <li>Plug in your iPhone, open the file in Sideloadly and press Start. It asks for your Apple ID, so Apple can sign the app for you. A spare Apple ID works too.</li>
+          <li>On the iPhone, go to Settings &gt; General &gt; VPN &amp; Device Management and trust your Apple ID.</li>
+          <li>Turn on Settings &gt; Privacy &amp; Security &gt; Developer Mode. The iPhone restarts.</li>
+          <li>With a free Apple ID, the app stops opening after 7 days. Do step 2 again to carry on.</li>
+        </ol>
+      </div>
+      <a class="button" href="downloads/Transight-iPhone.ipa"><svg class="os" aria-hidden="true"><use href="#os-apple"/></svg>Download for iPhone</a>
+    </div>
+  </div>
+</section>
+</main>
+<section class="g purple end" aria-hidden="true"><div class="wrap"><svg id="intro" viewBox="0 30 800 290"></svg></div></section>
+<footer class="g purple foot">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <p class="say">A translation app that explains tone, slang and culture.</p>
+        <div class="rb"><img src="img/rubiks-white.png" alt="">MADE BY RUBIKS</div>
+      </div>
+      <div><h2>Get it</h2><ul>
+        <li><a href="downloads/Transight-Windows.exe">Windows</a></li>
+        <li><a href="downloads/Transight-Mac.zip">Mac</a></li>
+        <li><a href="downloads/Transight-Linux.deb">Linux</a></li>
+        <li><a href="downloads/Transight-iPhone.ipa">iPhone</a></li>
+        <li><a href="#get-android">Android</a></li>
+        <li><a href="downloads/Transight-Chrome.zip">Chrome</a></li></ul></div>
+      <div><h2>Help</h2><ul>
+        <li><a href="./#downloads">How to install</a></li>
+        <li><a href="https://github.com/rubiks001/transight-app/issues">Report a problem</a></li>
+        <li><a href="animations.html">Animations</a></li>
+        <li><a href="privacy.html">Privacy</a></li></ul></div>
+      <div><h2>Rubiks</h2><ul>
+        <li><a href="https://rubiks.website">Portfolio</a></li>
+        <li><a href="https://games.rubiks.website">Games</a></li>
+        <li><a href="https://rubiks.website/contact">Contact</a></li></ul></div>
+    </div>
+    <div class="legal"><p>© 2026 Rubiks. All rights reserved.</p><p>Made in Lagos.</p></div>
+  </div>
+</footer>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2>
+  <p class="soft" id="ask-about"></p>
+  <h3>Once it’s downloaded</h3>
+  <ol id="ask-steps"></ol>
+  <div class="pick"><button class="quiet" type="button" id="ask-no">Not now</button><a class="button" id="ask-yes" download>Download</a></div>
+</dialog>
+<script type="module">
+const t = (words) => words; // Marks the words that languages/build.py translates.
+// The version each download is at, from the list the apps check too.
+fetch('updates.json').then((r) => r.json()).then((list) => {
+  for (const v of document.querySelectorAll('[data-version]')) v.textContent = t('Version {}').replace('{}', list[v.dataset.version].version);
+}).catch(() => {});
+import { CSS, eye, logo, symbol } from './eye.js';
+import { intro } from './scenes.js';
+document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
+logo(document.getElementById('logo'));
+symbol(document.getElementById('eye'), true);
+for (const el of document.querySelectorAll('[data-eye]')) eye(el, el.dataset.eye);
+
+// The language menu closes when they point anywhere else.
+const tongue = document.querySelector('.tongue');
+addEventListener('click', (e) => { if (!e.target.closest('.tongue')) tongue.open = false; });
+tongue.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tongue.open) { tongue.open = false; tongue.firstElementChild.focus(); } });
+
+// Offer the app for the device this is open on, and put it first in the list.
+const main = document.getElementById('main'), other = document.getElementById('other');
+const badge = (os, text) => `<svg class="os" aria-hidden="true"><use href="#os-${os}"/></svg>${text}`;
+const device = (() => {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 0;
+  if (/Android/.test(ua)) return 'Android';
+  if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch) return 'iPhone';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  if (/Windows NT/.test(ua)) return 'Windows';
+  if (/CrOS/.test(ua)) return 'Chrome';
+  // Android tablets, and phones showing the desktop site, say they're Linux. Their main pointer is a finger.
+  if (/Linux/.test(ua) && touch && matchMedia('(pointer: coarse)').matches) return 'Android';
+  if (/Linux/.test(ua) && !/aarch64|armv/.test(ua)) return 'Linux';
+  return /Chrome/.test(ua) ? 'Chrome' : '';
+})();
+if (device) {
+  const link = document.querySelector(`.get a[href*="Transight-${device}."]`), box = link.closest('.get');
+  box.parentElement.querySelector('.get').before(box);
+  main.innerHTML = link.innerHTML;
+  main.setAttribute('href', link.getAttribute('href'));
+  // The iPhone app is put on from a computer, so downloading it to the phone is no use. Show the steps.
+  if (device === 'iPhone') { main.innerHTML = badge('apple', t('Get it for iPhone')); main.setAttribute('href', '#downloads'); }
+  // Android phones come in two kinds, so show both downloads.
+  if (device === 'Android') { main.innerHTML = badge('android', t('Get it for Android')); main.setAttribute('href', '#get-android'); }
+  if (device === 'Mac' || device === 'Windows') { other.innerHTML = badge('chrome', t('Get it for Chrome')); other.setAttribute('href', 'downloads/Transight-Chrome.zip'); }
+}
+
+// The apps send people to their own box, which may have just moved.
+if (location.hash.startsWith('#get-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+
+// The systems' logos move when they come into view, and when you point at their box.
+const move = (svg) => { if (svg && !svg.classList.contains('go')) svg.classList.add('go'); };
+document.addEventListener('animationend', (e) => { if (e.animationName.startsWith('os-')) e.target.classList.remove('go'); });
+const seen = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) move(e.target); }, { threshold: 1, rootMargin: '-90px 0px -40px' });
+for (const svg of document.querySelectorAll('.get h3 .os')) seen.observe(svg);
+for (const el of document.querySelectorAll('.get,#main,#other')) el.addEventListener('pointerenter', () => el.querySelectorAll('.os').forEach(move));
+setInterval(() => { if (!document.hidden) move(main.querySelector('.os')); }, 6000);
+setTimeout(() => move(main.querySelector('.os')), 1500);
+
+// Ask before downloading, and say how big it is and what happens next. Without JavaScript the links simply download.
+const ask = document.getElementById('ask'), yes = document.getElementById('ask-yes');
+document.addEventListener('click', async (e) => {
+  const link = e.target.closest('a[href^="downloads/"]');
+  if (!link || link === yes || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  const href = link.getAttribute('href'), box = document.querySelector(`.get a[href="${href}"]`).closest('.get');
+  const title = box.querySelector('h3').cloneNode(true), [needs, version] = title.querySelectorAll('small');
+  needs.remove();
+  version.remove();
+  document.getElementById('ask-title').replaceChildren(title.querySelector('.os'), t('Transight for {}?').replace('{}', title.textContent.trim()));
+  document.querySelector('#ask-title .os').classList.remove('go');
+  requestAnimationFrame(() => move(document.querySelector('#ask-title .os')));
+  const about = document.getElementById('ask-about');
+  const facts = [t('Needs {}.').replace('{}', needs.textContent), version.textContent && t('{}.').replace('{}', version.textContent)];
+  // Full stops in Chinese and Japanese bring their own space.
+  const tell = () => { about.textContent = facts.filter(Boolean).join(' ').replaceAll('。 ', '。'); };
+  tell();
+  document.getElementById('ask-steps').innerHTML = (box.querySelector(`ol[data-for="${href}"]`) ?? box.querySelector('ol')).innerHTML;
+  yes.href = href;
+  ask.showModal();
+  yes.focus();
+  try {
+    const size = Number((await fetch(href, { method: 'HEAD' })).headers.get('content-length'));
+    if (size && yes.getAttribute('href') === href) { facts.unshift(t('{} MB.').replace('{}', Math.max(1, Math.round(size / 1e6)))); tell(); }
+  } catch {}
+});
+yes.addEventListener('click', () => ask.close());
+document.getElementById('ask-no').addEventListener('click', () => ask.close());
+ask.addEventListener('click', (e) => { if (e.target === ask) ask.close(); });
+
+// The frame follows the pointer. Until then it drifts between the two bubbles.
+const demo = document.getElementById('demo'), page = demo.querySelector('svg');
+const W = 48, H = 40, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let taken = false, x = 73, y = 25;
+function place(cx, cy) {
+  x = Math.min(100 - W / 2, Math.max(W / 2, cx)); y = Math.min(100 - H / 2, Math.max(H / 2, cy));
+  // Percentages are of the drawing, but the figure is taller because of its caption.
+  const k = page.getBoundingClientRect().height / demo.getBoundingClientRect().height;
+  const lens = document.getElementById('lens'), after = demo.querySelector('.after');
+  const box = [y - H / 2, 100 - x - W / 2, 100 - y - H / 2, x - W / 2];
+  after.style.clipPath = `inset(${box.map((v) => v + '%').join(' ')})`;
+  lens.style.inset = `${box[0] * k}% ${box[1]}% ${100 - (y + H / 2) * k}% ${box[3]}%`;
+}
+demo.addEventListener('pointermove', (e) => {
+  taken = true;
+  const r = page.getBoundingClientRect();
+  place((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+});
+addEventListener('resize', () => place(x, y));
+place(x, y);
+if (!still) requestAnimationFrame(function drift(t) {
+  if (taken) return;
+  const s = (1 - Math.cos(Math.min(1, Math.max(0, (t / 1000 % 8 - 2.5) / 1.5)) * Math.PI)) / 2;
+  const back = (1 - Math.cos(Math.min(1, Math.max(0, (t / 1000 % 8 - 6.5) / 1.5)) * Math.PI)) / 2;
+  const p = s - back;
+  place(73 - 46 * p, 25 + 52 * p);
+  requestAnimationFrame(drift);
+});
+
+// The cards pop in as you reach them, and each one's drawing moves then and when you point at it.
+if (!still) {
+  const play = (card) => { if (card.classList.contains('go')) return; card.classList.add('go'); setTimeout(() => card.classList.remove('go'), 1500); };
+  const arrive = new IntersectionObserver((all) => {
+    all.filter((e) => e.isIntersecting).forEach(({ target: card }, i) => {
+      arrive.unobserve(card);
+      setTimeout(() => { card.classList.replace('wait', 'pop'); setTimeout(() => play(card), 350); }, i * 80);
+    });
+  }, { threshold: .15 });
+  for (const card of document.querySelectorAll('.cards li')) {
+    card.classList.add('wait');
+    arrive.observe(card);
+    card.addEventListener('animationend', (e) => { if (e.animationName === 'pop') card.classList.remove('pop'); });
+    card.addEventListener('pointerenter', () => play(card));
+    card.addEventListener('pointerleave', () => card.removeAttribute('style'));
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      for (const [name, value] of [['--x', `${x * 100}%`], ['--y', `${y * 100}%`], ['--rx', `${(.5 - y) * 9}deg`], ['--ry', `${(x - .5) * 9}deg`]]) card.style.setProperty(name, value);
+    });
+  }
+}
+
+intro(document.getElementById('intro'));
+</script>
+</body>
+</html>
