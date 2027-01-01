@@ -59,3 +59,8 @@ addEventListener('DOMContentLoaded', () => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(next); else blink(b, next);
   });
 });
+// The year in the footer moves on by itself. The one in the page is for browsers without scripts.
+addEventListener('DOMContentLoaded', () => {
+  const year = document.querySelector('.legal p')?.firstChild;
+  if (year) year.data = year.data.replace(/\d{4}/, (written) => Math.max(written, new Date().getFullYear()));
+});

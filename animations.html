@@ -75,6 +75,11 @@ addEventListener('DOMContentLoaded', () => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) set(next); else blink(b, next);
   });
 });
+// The year in the footer moves on by itself. The one in the page is for browsers without scripts.
+addEventListener('DOMContentLoaded', () => {
+  const year = document.querySelector('.legal p')?.firstChild;
+  if (year) year.data = year.data.replace(/\d{4}/, (written) => Math.max(written, new Date().getFullYear()));
+});
 </script>
 <script>
 // The loading eye, a turning one on every reload, and one that sleeps while the internet is gone and wakes when it's back. Runs before the page draws, so it can't wait for eye.js.
