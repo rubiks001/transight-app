@@ -4,7 +4,7 @@ Transight is a translation app that explains tone, slang and culture. This page 
 
 ## Who owns it
 
-© 2026 Rubiks. All rights reserved.
+© 2027 Rubiks. All rights reserved.
 
 The Transight name, logo, design, website and apps belong to Rubiks. You're welcome to download Transight, use it and share a link to it. Without written permission, you may not:
 
